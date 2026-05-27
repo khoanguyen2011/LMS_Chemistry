@@ -1,0 +1,353 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.title }} — HoáExam{% endblock %}
+{% block body %}
+<div class="dash-layout">
+  {% include 'partials/sidebar.html' %}
+  <main class="dash-main">
+
+    <!-- Header -->
+    <div class="dash-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <a href="{% url 'exam_list' %}" style="color:var(--ink-muted);font-size:13px;">← Đề thi</a>
+          <span style="color:var(--ink-muted);">/</span>
+          <span style="font-size:13px;">{{ exam.title|truncatechars:40 }}</span>
+        </div>
+        <h2>{{ exam.title }}</h2>
+        <div style="display:flex;gap:10px;margin-top:6px;align-items:center;">
+          <span class="status-badge {{ exam.status }}">
+    
+        <!-- Google Sheets Sync -->
+        <div class="section" style="margin-top:1rem;" id="sheets-panel">
+          <div class="section-title">📊 Google Sheets</div>
+          <div id="sheets-status-msg" style="font-size:13px;color:var(--ink-muted);margin-bottom:10px;">
+            Đang kiểm tra kết nối...
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn-sm btn-green" id="sync-btn" onclick="syncSheets()" disabled>
+              ↑ Sync kết quả lên Sheets
+            </button>
+            <a id="sheets-link" href="#" target="_blank" class="btn-sm btn-outline" style="display:none;">
+              🔗 Mở Google Sheet
+            </a>
+          </div>
+          <div id="sync-result" style="margin-top:8px;font-size:12px;color:var(--accent-dark);display:none;"></div>
+        </div>
+
+        {% if exam.status == 'published' %}🟢{% elif exam.status == 'draft' %}⚪{% else %}🔴{% endif %}
+            {{ exam.get_status_display }}
+          </span>
+          <span style="font-size:12px;color:var(--ink-muted);">⏱ {{ exam.duration_minutes }} phút</span>
+          <span style="font-size:12px;color:var(--ink-muted);">❓ {{ exam.question_count }} câu hỏi</span>
+          <span class="exam-file-badge {{ exam.file_type }}">{{ exam.file_type|upper }}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <a href="{% url 'exam_edit' exam.pk %}" class="btn-sm btn-outline">✏️ Sửa</a>
+        <form method="post" action="{% url 'exam_publish' exam.pk %}" style="display:inline;">
+          {% csrf_token %}
+          {% if exam.status == 'draft' or exam.status == 'closed' %}
+            <button name="action" value="publish" class="btn-sm btn-green">🟢 Mở thi</button>
+          {% else %}
+            <button name="action" value="close" class="btn-sm btn-red">🔴 Đóng thi</button>
+          {% endif %}
+        </form>
+        <form method="post" action="{% url 'exam_delete' exam.pk %}" style="display:inline;"
+              onsubmit="return confirm('Xoá đề thi này? Hành động không thể hoàn tác.')">
+          {% csrf_token %}
+          <button type="submit" class="btn-sm btn-red">🗑 Xoá</button>
+        </form>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
+    {% endif %}
+
+    <div class="detail-grid">
+
+      <!-- Preview đề thi -->
+      <div>
+        <div class="section">
+          <div class="section-title">📄 Nội dung đề thi</div>
+          <div class="exam-preview-box" id="exam-content">
+            {% if exam.html_content %}
+              {{ exam.html_content|safe }}
+            {% else %}
+              <p style="color:var(--ink-muted);">Chưa có nội dung. Hãy upload file đề thi.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách câu hỏi + đáp án -->
+      <div>
+        <div class="section">
+          <div class="section-title" style="justify-content:space-between;">
+            <span>✏️ Câu hỏi & Đáp án</span>
+            <button class="btn-sm btn-green" id="add-question-btn">+ Thêm câu</button>
+          </div>
+
+          <div id="questions-list">
+            {% if questions %}
+              {% for q in questions %}
+              <div class="question-item" data-id="{{ q.id }}">
+                <div class="question-header">
+                  <span class="q-num">Câu {{ q.order }}</span>
+                  <span class="q-type-badge {{ q.question_type }}">{{ q.get_question_type_display }}</span>
+                  <span class="q-points">{{ q.points }} điểm</span>
+                  <div class="q-actions">
+                    <button class="btn-icon edit-q" data-id="{{ q.id }}">✏️</button>
+                    <button class="btn-icon delete-q" data-id="{{ q.id }}" data-exam="{{ exam.pk }}">🗑</button>
+                  </div>
+                </div>
+                <div class="q-text">{{ q.text|truncatechars:100 }}</div>
+                <div class="q-answer">✅ <strong>{{ q.correct_answer }}</strong></div>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div id="no-questions" style="text-align:center;padding:2rem;color:var(--ink-muted);">
+                Chưa có câu hỏi nào. Thêm câu hỏi để học sinh trả lời trực tiếp trên giao diện thi.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Link chia sẻ -->
+
+        <!-- Google Sheets Sync -->
+        <div class="section" style="margin-top:1rem;" id="sheets-panel">
+          <div class="section-title">📊 Google Sheets</div>
+          <div id="sheets-status-msg" style="font-size:13px;color:var(--ink-muted);margin-bottom:10px;">
+            Đang kiểm tra kết nối...
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn-sm btn-green" id="sync-btn" onclick="syncSheets()" disabled>
+              ↑ Sync kết quả lên Sheets
+            </button>
+            <a id="sheets-link" href="#" target="_blank" class="btn-sm btn-outline" style="display:none;">
+              🔗 Mở Google Sheet
+            </a>
+          </div>
+          <div id="sync-result" style="margin-top:8px;font-size:12px;color:var(--accent-dark);display:none;"></div>
+        </div>
+
+        {% if exam.status == 'published' %}
+        <div class="section" style="margin-top:1rem;">
+          <div class="section-title">🔗 Link thi</div>
+          <div class="share-link-box">
+            <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}/exams/{{ exam.pk }}/take/"
+                   id="share-link" class="form-input" style="font-size:12px;">
+            <button class="btn-sm btn-outline" onclick="copyLink()">Sao chép</button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- Modal thêm/sửa câu hỏi -->
+    <div id="q-modal" class="modal-overlay" style="display:none;">
+      <div class="modal-box">
+        <div class="modal-header">
+          <strong id="modal-title">Thêm câu hỏi</strong>
+          <button class="btn-icon" id="close-modal">✕</button>
+        </div>
+
+        <div class="field">
+          <label>Loại câu hỏi</label>
+          <select id="q-type" class="form-input">
+            <option value="mc">Trắc nghiệm (A/B/C/D)</option>
+            <option value="tf">Đúng / Sai</option>
+            <option value="sa">Trả lời ngắn</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Nội dung câu hỏi <span class="req">*</span></label>
+          <textarea id="q-text" class="form-input" rows="3" placeholder="Nhập câu hỏi..."></textarea>
+        </div>
+
+        <div id="options-section" class="field">
+          <label>Các lựa chọn (mỗi dòng = 1 lựa chọn)</label>
+          <textarea id="q-options" class="form-input" rows="4" placeholder="A. Lựa chọn 1&#10;B. Lựa chọn 2&#10;C. Lựa chọn 3&#10;D. Lựa chọn 4"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Đáp án đúng <span class="req">*</span></label>
+          <input type="text" id="q-answer" class="form-input" placeholder='VD: "A" hoặc "Đúng" hoặc "NaCl"'>
+        </div>
+
+        <div class="field">
+          <label>Điểm</label>
+          <input type="number" id="q-points" class="form-input" value="1" step="0.5" min="0">
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;">
+          <button class="btn-sm btn-outline" id="cancel-modal">Huỷ</button>
+          <button class="btn-primary btn-sm" id="save-question">Lưu câu hỏi</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const EXAM_PK = '{{ exam.pk }}';
+let editingQId = null;
+
+// Modal controls
+const modal = document.getElementById('q-modal');
+document.getElementById('add-question-btn').onclick = () => { editingQId = null; openModal(); };
+document.getElementById('close-modal').onclick = closeModal;
+document.getElementById('cancel-modal').onclick = closeModal;
+
+function openModal(data) {
+  modal.style.display = 'flex';
+  if (data) {
+    document.getElementById('modal-title').textContent = 'Sửa câu hỏi';
+    document.getElementById('q-type').value = data.type;
+    document.getElementById('q-text').value = data.text;
+    document.getElementById('q-options').value = (data.options || []).join('\n');
+    document.getElementById('q-answer').value = data.answer;
+    document.getElementById('q-points').value = data.points;
+  } else {
+    document.getElementById('modal-title').textContent = 'Thêm câu hỏi';
+    document.getElementById('q-type').value = 'mc';
+    document.getElementById('q-text').value = '';
+    document.getElementById('q-options').value = 'A. \nB. \nC. \nD. ';
+    document.getElementById('q-answer').value = '';
+    document.getElementById('q-points').value = '1';
+  }
+  toggleOptions();
+}
+
+function closeModal() { modal.style.display = 'none'; editingQId = null; }
+
+document.getElementById('q-type').addEventListener('change', toggleOptions);
+function toggleOptions() {
+  const t = document.getElementById('q-type').value;
+  document.getElementById('options-section').style.display = t === 'mc' ? 'block' : 'none';
+  if (t === 'tf') {
+    document.getElementById('q-answer').placeholder = '"Đúng" hoặc "Sai"';
+  } else if (t === 'sa') {
+    document.getElementById('q-answer').placeholder = 'Đáp án ngắn, VD: NaCl';
+  } else {
+    document.getElementById('q-answer').placeholder = '"A", "B", "C" hoặc "D"';
+  }
+}
+
+// Save question
+document.getElementById('save-question').onclick = async () => {
+  const text = document.getElementById('q-text').value.trim();
+  const answer = document.getElementById('q-answer').value.trim();
+  if (!text || !answer) { alert('Vui lòng điền câu hỏi và đáp án.'); return; }
+
+  const optionsRaw = document.getElementById('q-options').value;
+  const options = optionsRaw.split('\n').map(s => s.trim()).filter(Boolean);
+  const payload = {
+    question_type: document.getElementById('q-type').value,
+    text,
+    options,
+    correct_answer: answer,
+    points: parseFloat(document.getElementById('q-points').value) || 1,
+  };
+
+  const url = editingQId
+    ? `/exams/${EXAM_PK}/questions/${editingQId}/update/`
+    : `/exams/${EXAM_PK}/questions/add/`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (data.ok || data.id) { closeModal(); location.reload(); }
+};
+
+// Delete question
+document.addEventListener('click', async (e) => {
+  if (e.target.classList.contains('delete-q')) {
+    if (!confirm('Xoá câu hỏi này?')) return;
+    const qId = e.target.dataset.id;
+    await fetch(`/exams/${EXAM_PK}/questions/${qId}/delete/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    });
+    location.reload();
+  }
+});
+
+// Copy share link
+function copyLink() {
+  const inp = document.getElementById('share-link');
+  inp.select();
+  document.execCommand('copy');
+  alert('Đã sao chép link!');
+}
+
+function getCookie(name) {
+  return document.cookie.split('; ').find(r => r.startsWith(name + '='))?.split('=')[1] || '';
+}
+</script>
+{% endblock %}
+
+<script>
+// Google Sheets status check
+async function checkSheetsStatus() {
+  try {
+    const res = await fetch('/exams/sheets/status/');
+    const data = await res.json();
+    const msg = document.getElementById('sheets-status-msg');
+    const btn = document.getElementById('sync-btn');
+    const link = document.getElementById('sheets-link');
+
+    if (data.configured) {
+      msg.innerHTML = '✅ Đã kết nối Google Sheets';
+      msg.style.color = 'var(--accent-dark)';
+      btn.disabled = false;
+      if (data.sheet_url) {
+        link.href = data.sheet_url;
+        link.style.display = 'inline-flex';
+      }
+    } else {
+      msg.innerHTML = '⚠️ Chưa cấu hình Google Sheets. Xem <code>README.md</code> để thiết lập.';
+      msg.style.color = '#92400E';
+    }
+  } catch (e) {
+    document.getElementById('sheets-status-msg').textContent = 'Không thể kiểm tra trạng thái.';
+  }
+}
+
+async function syncSheets() {
+  const btn = document.getElementById('sync-btn');
+  const res_div = document.getElementById('sync-result');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang sync...';
+  res_div.style.display = 'none';
+
+  try {
+    const resp = await fetch(`/exams/${EXAM_PK}/sheets-sync/`, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    });
+    const data = await resp.json();
+    res_div.textContent = `✅ Đã sync ${data.count} kết quả lên Google Sheets.`;
+    res_div.style.color = 'var(--accent-dark)';
+    res_div.style.display = 'block';
+  } catch (e) {
+    res_div.textContent = '❌ Sync thất bại. Kiểm tra credentials và Sheet ID.';
+    res_div.style.color = '#DC2626';
+    res_div.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '↑ Sync kết quả lên Sheets';
+  }
+}
+
+checkSheetsStatus();
+</script>

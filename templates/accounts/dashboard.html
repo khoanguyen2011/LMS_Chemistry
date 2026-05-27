@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — HoáExam{% endblock %}
+{% block body %}
+<div class="dash-layout">
+  {% include 'partials/sidebar.html' %}
+  <main class="dash-main">
+
+    <div class="dash-header">
+      <h2>Xin chào, {{ user.first_name|default:"bạn" }} 👋</h2>
+      <p>
+        {% if user.is_teacher %}Quản lý đề thi và theo dõi kết quả học sinh.
+        {% else %}Danh sách bài thi đang chờ bạn.{% endif %}
+        <span class="role-badge {% if user.is_teacher %}teacher{% else %}student{% endif %}" style="margin-left:8px;">
+          {% if user.is_teacher %}👩‍🏫 Giáo viên{% else %}🎓 Học sinh{% endif %}
+        </span>
+      </p>
+    </div>
+
+    {% if user.is_teacher %}
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Đề thi</div>
+        <div class="stat-value">{{ exams.count }}</div>
+        <div class="stat-sub">Tổng đề đã tạo</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Đang mở</div>
+        <div class="stat-value">{{ exams|dictsort:"status"|length }}</div>
+        <div class="stat-sub">Đề thi active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lượt nộp</div>
+        <div class="stat-value">{{ total_attempts }}</div>
+        <div class="stat-sub">Tổng bài đã nộp</div>
+      </div>
+    </div>
+
+    {% if exams %}
+    <div class="section">
+      <div class="section-title" style="justify-content:space-between;">
+        <span>📄 Đề thi gần đây</span>
+        <a href="{% url 'exam_list' %}" style="font-size:12px;color:var(--accent);font-weight:500;text-transform:none;letter-spacing:0;">Xem tất cả →</a>
+      </div>
+      <div class="exam-grid">
+        {% for exam in exams|slice:":3" %}
+        <div class="exam-card">
+          <div class="exam-card-header">
+            <div class="exam-file-badge {{ exam.file_type }}">{{ exam.file_type|upper }}</div>
+            <span class="status-badge {{ exam.status }}">{{ exam.get_status_display }}</span>
+          </div>
+          <h3 class="exam-card-title">{{ exam.title }}</h3>
+          <div class="exam-card-meta">
+            <span>⏱ {{ exam.duration_minutes }} phút</span>
+            <span>❓ {{ exam.question_count }} câu</span>
+          </div>
+          <div class="exam-card-actions">
+            <a href="{% url 'exam_detail' exam.pk %}" class="btn-sm btn-outline">Quản lý</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div style="font-size:2.5rem;margin-bottom:1rem;">📄</div>
+      <strong>Chưa có đề thi nào</strong>
+      <p>Tạo đề thi đầu tiên của bạn.</p>
+      <a href="{% url 'exam_create' %}" class="btn-primary" style="margin-top:1rem;display:inline-flex;">+ Tạo đề thi</a>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Student dashboard -->
+    {% if available_exams %}
+    <div class="exam-grid">
+      {% for exam in available_exams %}
+      {% with attempt=my_attempts|dict_key:exam.pk %}
+      <div class="exam-card">
+        <div class="exam-card-header">
+          <div class="exam-file-badge {{ exam.file_type }}">{{ exam.file_type|upper }}</div>
+          {% if attempt %}
+            {% if attempt.status == 'in_progress' %}
+              <span class="status-badge draft">⏸ Đang làm</span>
+            {% else %}
+              <span class="status-badge published">✅ Đã nộp</span>
+            {% endif %}
+          {% else %}
+            <span class="status-badge published">🟢 Chờ làm</span>
+          {% endif %}
+        </div>
+        <h3 class="exam-card-title">{{ exam.title }}</h3>
+        {% if exam.description %}
+          <p class="exam-card-desc">{{ exam.description|truncatechars:70 }}</p>
+        {% endif %}
+        <div class="exam-card-meta">
+          <span>⏱ {{ exam.duration_minutes }} phút</span>
+          <span>❓ {{ exam.question_count }} câu</span>
+        </div>
+        <div class="exam-card-actions">
+          {% if attempt and attempt.status != 'in_progress' %}
+            <a href="{% url 'exam_result' exam.pk %}" class="btn-sm btn-outline">📊 Kết quả</a>
+            <span style="font-size:13px;font-weight:700;color:{% if attempt.score >= exam.passing_score %}var(--accent){% else %}#DC2626{% endif %}">
+              {{ attempt.score|floatformat:1 }}/10
+            </span>
+          {% else %}
+            <a href="{% url 'exam_take' exam.pk %}" class="btn-sm btn-green">
+              {% if attempt %}▶ Tiếp tục{% else %}▶ Bắt đầu thi{% endif %}
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div style="font-size:2.5rem;margin-bottom:1rem;">📝</div>
+      <strong>Chưa có bài thi nào</strong>
+      <p>Giáo viên chưa mở bài thi. Hãy kiểm tra lại sau.</p>
+    </div>
+    {% endif %}
+    {% endif %}
+
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+{% load exams_extras %}
+{% block title %}Dashboard báo cáo — HoáExam{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+.kpi-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.1rem 1.25rem;
+  position: relative; overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--kpi-color, var(--accent));
+}
+.kpi-icon { font-size: 1.4rem; margin-bottom: 8px; }
+.kpi-val { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.04em; color: var(--ink); line-height: 1; }
+.kpi-label { font-size: 11px; color: var(--ink-muted); margin-top: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+.chart-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; }
+.chart-title { font-size: 13px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
+
+.bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+.student-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.student-row:last-child { border: none; }
+.student-rank {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-light); color: var(--accent-dark);
+  font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.student-rank.gold   { background: #FEF3C7; color: #92400E; }
+.student-rank.silver { background: #F3F4F6; color: #374151; }
+.student-rank.bronze { background: #FEF2EC; color: #9A3412; }
+.student-info { flex: 1; }
+.student-name { font-size: 13px; font-weight: 500; color: var(--ink); }
+.student-email { font-size: 11px; color: var(--ink-muted); }
+.student-avg { font-size: 14px; font-weight: 700; color: var(--accent); }
+
+.violation-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.violation-row:last-child { border: none; }
+.viol-badge { background: #FEE2E2; color: #DC2626; padding: 2px 8px; border-radius: 100px; font-size: 11px; font-weight: 600; }
+
+.exam-table { width: 100%; border-collapse: collapse; }
+.exam-table th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); padding: 0 0 8px; border-bottom: 1px solid var(--border); }
+.exam-table td { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+.exam-table tr:last-child td { border: none; }
+
+.passrate-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; width: 80px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.passrate-fill { height: 100%; border-radius: 3px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="dash-layout">
+  {% include 'partials/sidebar.html' %}
+  <main class="dash-main">
+
+    <div class="dash-header" style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <h2>📊 Dashboard báo cáo</h2>
+        <p>Tổng quan kết quả thi của toàn lớp</p>
+      </div>
+      <a href="{% url 'exam_list' %}" class="btn-sm btn-outline">📄 Quản lý đề thi</a>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color:#2C6E49;">
+        <div class="kpi-icon">📄</div>
+        <div class="kpi-val">{{ data.total_exams }}</div>
+        <div class="kpi-label">Tổng đề thi</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:#059669;">
+        <div class="kpi-icon">🟢</div>
+        <div class="kpi-val">{{ data.published_exams }}</div>
+        <div class="kpi-label">Đang mở</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:#3B82F6;">
+        <div class="kpi-icon">📝</div>
+        <div class="kpi-val">{{ data.total_attempts }}</div>
+        <div class="kpi-label">Lượt nộp bài</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:#F59E0B;">
+        <div class="kpi-icon">⭐</div>
+        <div class="kpi-val">{{ data.avg_score }}</div>
+        <div class="kpi-label">Điểm TB</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:{% if data.pass_rate >= 70 %}#2C6E49{% else %}#DC2626{% endif %};">
+        <div class="kpi-icon">{% if data.pass_rate >= 70 %}🏆{% else %}📉{% endif %}</div>
+        <div class="kpi-val">{{ data.pass_rate }}%</div>
+        <div class="kpi-label">Tỷ lệ đạt</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="charts-grid">
+      <!-- Activity chart: 7 ngày -->
+      <div class="chart-card">
+        <div class="chart-title">Lượt thi 7 ngày gần nhất</div>
+        <canvas id="activityChart" height="110"></canvas>
+      </div>
+      <!-- Pass/Fail donut -->
+      <div class="chart-card" style="display:flex;flex-direction:column;align-items:center;">
+        <div class="chart-title" style="align-self:flex-start;">Tỷ lệ đạt / Không đạt</div>
+        {% if data.total_attempts %}
+        <canvas id="donutChart" width="180" height="180"></canvas>
+        <div style="display:flex;gap:16px;margin-top:12px;font-size:12px;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;background:#2C6E49;border-radius:2px;display:inline-block;"></span>Đạt</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;background:#FCA5A5;border-radius:2px;display:inline-block;"></span>Không đạt</span>
+        </div>
+        {% else %}
+        <div style="text-align:center;color:var(--ink-muted);padding:2rem 0;font-size:13px;">Chưa có dữ liệu</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bottom grid -->
+    <div class="bottom-grid">
+
+      <!-- Top students -->
+      <div class="chart-card">
+        <div class="chart-title">🏅 Top học sinh</div>
+        {% if data.top_students %}
+          {% for s in data.top_students %}
+          <div class="student-row">
+            <div class="student-rank {% if forloop.counter == 1 %}gold{% elif forloop.counter == 2 %}silver{% elif forloop.counter == 3 %}bronze{% endif %}">
+              {{ forloop.counter }}
+            </div>
+            <div class="student-info">
+              <div class="student-name">
+                {{ s.student__first_name }} {{ s.student__last_name }}
+                {% if not s.student__first_name %}{{ s.student__email }}{% endif %}
+              </div>
+              <div class="student-email">{{ s.total }} lượt thi</div>
+            </div>
+            <div class="student-avg">{{ s.avg|floatformat:1 }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;color:var(--ink-muted);padding:1.5rem 0;font-size:13px;">Chưa có dữ liệu</div>
+        {% endif %}
+      </div>
+
+      <!-- Violations -->
+      <div class="chart-card">
+        <div class="chart-title">⚠️ Vi phạm gần đây</div>
+        {% if data.recent_violations %}
+          {% for v in data.recent_violations %}
+          <div class="violation-row">
+            <div>
+              <div style="font-weight:500;">{{ v.student.get_full_name|default:v.student.email }}</div>
+              <div style="font-size:11px;color:var(--ink-muted);">{{ v.exam.title|truncatechars:30 }}</div>
+            </div>
+            <span class="viol-badge">{{ v.tab_violations }} lần</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;color:var(--ink-muted);padding:1.5rem 0;font-size:13px;">Không có vi phạm 🎉</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Exam list with analytics links -->
+    <div class="chart-card" style="margin-top:1rem;">
+      <div class="chart-title">📋 Phân tích theo đề thi</div>
+      {% load exams_extras %}
+      <table class="exam-table">
+        <thead>
+          <tr>
+            <th>Đề thi</th>
+            <th>Trạng thái</th>
+            <th>Lượt thi</th>
+            <th>Điểm TB</th>
+            <th>Tỷ lệ đạt</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in exams %}
+          <tr>
+            <td><strong>{{ exam.title|truncatechars:40 }}</strong></td>
+            <td><span class="status-badge {{ exam.status }}">{{ exam.get_status_display }}</span></td>
+            <td>{{ exam.attempts.count }}</td>
+            <td>
+              {% with avg=exam|exam_avg_score %}
+                {% if avg %}{{ avg }}{% else %}—{% endif %}
+              {% endwith %}
+            </td>
+            <td>
+              {% with pr=exam|exam_pass_rate %}
+                {% if pr is not None %}
+                  <span class="passrate-bar"><span class="passrate-fill" style="width:{{ pr }}%;background:{% if pr >= 70 %}#2C6E49{% else %}#EF4444{% endif %};"></span></span>
+                  {{ pr }}%
+                {% else %}—{% endif %}
+              {% endwith %}
+            </td>
+            <td><a href="{% url 'exam_analytics' exam.pk %}" class="btn-sm btn-outline">Chi tiết →</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:1.5rem 0;">Chưa có đề thi nào</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Activity bar chart
+const actDates  = [{% for d in data.seven_days %}'{{ d.date }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+const actCounts = [{% for d in data.seven_days %}{{ d.count }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+new Chart(document.getElementById('activityChart'), {
+  type: 'bar',
+  data: {
+    labels: actDates,
+    datasets: [{
+      label: 'Lượt nộp',
+      data: actCounts,
+      backgroundColor: '#D8EDDF',
+      borderColor: '#2C6E49',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F3F4F6' } },
+      x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+    }
+  }
+});
+
+{% if data.total_attempts %}
+// Pass/Fail donut
+const passed = {{ data.total_attempts }} * {{ data.pass_rate }} / 100;
+const failed = {{ data.total_attempts }} - passed;
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [Math.round(passed), Math.round(failed)],
+      backgroundColor: ['#2C6E49', '#FCA5A5'],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    cutout: '68%',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ctx.dataIndex === 0
+            ? `Đạt: ${ctx.parsed} ({{ data.pass_rate }}%)`
+            : `Không đạt: ${ctx.parsed}`
+        }
+      }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

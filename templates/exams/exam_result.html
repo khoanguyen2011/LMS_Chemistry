@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Kết quả — {{ exam.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  body { background: #F0F2F5; }
+  .result-page { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+  .result-wrap { width: 100%; max-width: 760px; }
+
+  .result-hero {
+    background: #fff; border-radius: 20px;
+    padding: 2.5rem; text-align: center; margin-bottom: 1.5rem;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+    position: relative; overflow: hidden;
+  }
+  .result-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg,
+      {% if passed %}#D1FAE5 0%, #fff 60%{% else %}#FEE2E2 0%, #fff 60%{% endif %});
+    z-index: 0;
+  }
+  .result-hero > * { position: relative; z-index: 1; }
+
+  .result-badge {
+    width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 1rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+    background: {% if passed %}#D1FAE5{% else %}#FEE2E2{% endif %};
+  }
+  .result-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 6px; }
+  .result-subtitle { color: #6B7280; font-size: 14px; margin-bottom: 2rem; }
+
+  .score-display {
+    font-size: 4rem; font-weight: 800; letter-spacing: -0.04em;
+    color: {% if passed %}#2C6E49{% else %}#DC2626{% endif %};
+    line-height: 1;
+  }
+  .score-max { font-size: 1.5rem; color: #9CA3AF; font-weight: 400; }
+  .score-label {
+    display: inline-block; margin-top: 10px;
+    padding: 5px 16px; border-radius: 100px; font-size: 14px; font-weight: 600;
+    background: {% if passed %}#D1FAE5{% else %}#FEE2E2{% endif %};
+    color: {% if passed %}#065F46{% else %}#991B1B{% endif %};
+  }
+
+  .result-stats {
+    display: flex; justify-content: center; gap: 2rem; margin-top: 1.5rem;
+    padding-top: 1.5rem; border-top: 1px solid #F3F4F6;
+  }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 1.4rem; font-weight: 700; color: #1F2937; }
+  .stat-lbl { font-size: 12px; color: #9CA3AF; margin-top: 2px; }
+
+  {% if result.auto %}
+  .auto-submit-notice {
+    background: #FEF3C7; border: 1px solid #FCD34D;
+    border-radius: 12px; padding: 12px 16px;
+    font-size: 13px; color: #92400E; margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  {% endif %}
+
+  /* Detail table */
+  .result-detail { background: #fff; border-radius: 16px; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .detail-title { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 1rem; }
+
+  .detail-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid #F3F4F6;
+  }
+  .detail-item:last-child { border-bottom: none; }
+  .detail-icon { width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .detail-icon.correct { background: #D1FAE5; }
+  .detail-icon.wrong   { background: #FEE2E2; }
+  .detail-body { flex: 1; }
+  .detail-q { font-size: 13px; color: #374151; line-height: 1.5; margin-bottom: 4px; }
+  .detail-ans { display: flex; gap: 12px; font-size: 12px; }
+  .detail-ans .your  { color: #6B7280; }
+  .detail-ans .right { color: #065F46; font-weight: 500; }
+  .detail-pts { font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 2px;
+    color: {% if passed %}#065F46{% else %}#6B7280{% endif %}; }
+
+  .result-actions { display: flex; justify-content: center; gap: 12px; margin-top: 1.5rem; }
+  .btn-home { background: #1A1A18; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer;
+    text-decoration: none; font-family: var(--font); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="result-page">
+  <div class="result-wrap">
+
+    {% if result.auto %}
+    <div class="auto-submit-notice">
+      ⚠️ Bài thi bị nộp tự động do chuyển tab <strong>{{ result.tab_violations }} lần</strong>.
+    </div>
+    {% endif %}
+
+    <!-- Score Hero -->
+    <div class="result-hero">
+      <div class="result-badge">{% if passed %}🏆{% else %}📝{% endif %}</div>
+      <div class="result-title">
+        {% if passed %}Chúc mừng! Bạn đã qua bài thi.{% else %}Chưa đạt — Cố lên!{% endif %}
+      </div>
+      <div class="result-subtitle">{{ exam.title }}</div>
+
+      <div class="score-display">
+        {{ attempt.score|floatformat:1 }}<span class="score-max">/10</span>
+      </div>
+      <div class="score-label">
+        {% if passed %}✅ Đạt (≥ {{ exam.passing_score }}đ){% else %}❌ Chưa đạt (< {{ exam.passing_score }}đ){% endif %}
+      </div>
+
+      <div class="result-stats">
+        <div class="stat-item">
+          <div class="stat-num">{{ result.detail.values|selectattr:"is_correct"|list|length }}</div>
+          <div class="stat-lbl">Câu đúng</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">{{ questions|length|default:result.detail|length }}</div>
+          <div class="stat-lbl">Tổng câu</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">{{ result.earned|floatformat:1 }}</div>
+          <div class="stat-lbl">Điểm đạt được</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">{{ result.total_points|floatformat:1 }}</div>
+          <div class="stat-lbl">Tổng điểm</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail -->
+    {% if exam.show_result_immediately %}
+    <div class="result-detail">
+      <div class="detail-title">📋 Chi tiết từng câu</div>
+      {% for qid, info in result.detail.items %}
+      <div class="detail-item">
+        <div class="detail-icon {% if info.is_correct %}correct{% else %}wrong{% endif %}">
+          {% if info.is_correct %}✅{% else %}❌{% endif %}
+        </div>
+        <div class="detail-body">
+          <div class="detail-q">{{ info.text }}{% if info.text|length == 80 %}...{% endif %}</div>
+          <div class="detail-ans">
+            <span class="your">Bạn trả lời: <strong>{{ info.student|default:"(bỏ trống)" }}</strong></span>
+            {% if not info.is_correct %}
+            <span class="right">Đáp án: <strong>{{ info.correct }}</strong></span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="detail-pts">
+          {% if info.is_correct %}+{{ info.points }}đ{% else %}0đ{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="result-actions">
+      <a href="{% url 'dashboard' %}" class="btn-home">← Về trang chủ</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

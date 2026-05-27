@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load socialaccount %}
+{% block title %}Đăng nhập — HoáExam{% endblock %}
+{% block body %}
+<div class="login-page">
+
+  <!-- Visual Panel -->
+  <div class="login-visual">
+    <svg class="login-visual-molecules" viewBox="0 0 600 800" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <!-- Molecule decorations -->
+      <circle cx="80" cy="120" r="30" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+      <circle cx="80" cy="120" r="6" fill="rgba(255,255,255,0.2)"/>
+      <line x1="110" y1="120" x2="160" y2="100" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+      <circle cx="160" cy="100" r="6" fill="rgba(255,255,255,0.15)"/>
+      <line x1="160" y1="100" x2="200" y2="130" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+      <circle cx="200" cy="130" r="8" fill="rgba(255,255,255,0.18)"/>
+      <line x1="80" y1="120" x2="60" y2="170" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+      <circle cx="60" cy="170" r="5" fill="rgba(255,255,255,0.12)"/>
+
+      <circle cx="450" cy="200" r="40" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+      <circle cx="450" cy="200" r="8" fill="rgba(255,255,255,0.15)"/>
+      <line x1="450" y1="160" x2="480" y2="130" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+      <circle cx="480" cy="130" r="6" fill="rgba(255,255,255,0.12)"/>
+      <line x1="490" y1="200" x2="540" y2="220" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+      <circle cx="540" cy="220" r="5" fill="rgba(255,255,255,0.10)"/>
+
+      <circle cx="300" cy="400" r="60" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+      <circle cx="300" cy="400" r="10" fill="rgba(255,255,255,0.10)"/>
+      <line x1="300" y1="340" x2="280" y2="290" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+      <circle cx="280" cy="290" r="5" fill="rgba(255,255,255,0.10)"/>
+      <line x1="360" y1="400" x2="410" y2="380" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+      <circle cx="410" cy="380" r="7" fill="rgba(255,255,255,0.12)"/>
+      <line x1="300" y1="460" x2="320" y2="510" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+      <circle cx="320" cy="510" r="5" fill="rgba(255,255,255,0.08)"/>
+    </svg>
+
+    <div class="login-visual-text">
+      <div class="login-badge"><span></span> Hệ thống thi trực tuyến</div>
+      <h1>Kiểm tra kiến thức Hoá học</h1>
+      <p>Nền tảng thi và kiểm tra trực tuyến dành riêng cho lớp học thêm Hoá — nhanh, bảo mật và tự động chấm điểm.</p>
+    </div>
+  </div>
+
+  <!-- Login Panel -->
+  <div class="login-panel">
+    <div class="login-logo">
+      <div class="login-logo-icon">⚗️</div>
+      <div class="login-logo-name">Hoá<span>Exam</span></div>
+    </div>
+
+    <h2 class="login-heading">Đăng nhập</h2>
+    <p class="login-sub">Dùng tài khoản Google để tiếp tục</p>
+
+    {% providers_media_js %}
+
+    <a href="{% provider_login_url 'google' %}" class="btn-google">
+      <svg width="20" height="20" viewBox="0 0 24 24">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      Tiếp tục với Google
+    </a>
+
+    <div class="login-divider">hoặc</div>
+
+    <div style="color: #9A9A94; font-size:13px; text-align:center; line-height:1.6;">
+      Liên hệ giáo viên để được cấp tài khoản nếu<br>bạn chưa có Google Account.
+    </div>
+
+    <div class="login-note">
+      <strong>Lưu ý:</strong> Chỉ dùng email Google cá nhân. Trong khi thi, không được chuyển tab — hệ thống sẽ cảnh báo và tự nộp bài sau 2 lần vi phạm.
+    </div>
+  </div>
+
+</div>
+{% endblock %}

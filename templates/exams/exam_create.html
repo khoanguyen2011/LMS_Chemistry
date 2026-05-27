@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}{% if exam %}Sửa đề thi{% else %}Tạo đề thi mới{% endif %} — HoáExam{% endblock %}
+{% block body %}
+<div class="dash-layout">
+  {% include 'partials/sidebar.html' %}
+  <main class="dash-main">
+
+    <div class="dash-header">
+      <h2>{% if exam %}Chỉnh sửa đề thi{% else %}Tạo đề thi mới{% endif %}</h2>
+      <p>Upload file PDF, Word hoặc HTML làm nội dung đề thi</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="exam-form">
+      {% csrf_token %}
+
+      <div class="form-grid">
+
+        <!-- Cột trái: Thông tin cơ bản -->
+        <div class="form-col">
+          <div class="section">
+            <div class="section-title">📋 Thông tin đề thi</div>
+
+            <div class="field">
+              <label>{{ form.title.label }} <span class="req">*</span></label>
+              {{ form.title }}
+              {% if form.title.errors %}<p class="field-error">{{ form.title.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="field">
+              <label>{{ form.description.label }}</label>
+              {{ form.description }}
+            </div>
+
+            <div class="field">
+              <label>{{ form.exam_file.label }} <span class="req">*</span></label>
+              <div class="file-drop-zone" id="drop-zone">
+                <div class="file-drop-icon">📁</div>
+                <div class="file-drop-text">Kéo thả file vào đây hoặc</div>
+                <label for="{{ form.exam_file.id_for_label }}" class="btn-sm btn-outline" style="cursor:pointer;">
+                  Chọn file
+                </label>
+                <div class="file-drop-hint">PDF, Word (.docx), HTML — tối đa 20MB</div>
+                {{ form.exam_file }}
+                <div id="file-name" class="file-name-display" style="display:none;"></div>
+              </div>
+              {% if form.exam_file.errors %}<p class="field-error">{{ form.exam_file.errors.0 }}</p>{% endif %}
+              {% if exam.exam_file %}
+                <p class="field-hint">File hiện tại: <strong>{{ exam.exam_file.name|slice:"13:" }}</strong> — Upload mới để thay thế.</p>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Preview vùng đề thi -->
+          <div class="section" id="preview-section" style="display:none;">
+            <div class="section-title">👁 Preview nội dung đề</div>
+            <div id="preview-content" class="exam-preview-box">
+              <p style="color:var(--ink-muted);font-size:13px;">Đang đọc file...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Cài đặt -->
+        <div class="form-col">
+          <div class="section">
+            <div class="section-title">⚙️ Cài đặt thi</div>
+
+            <div class="field">
+              <label>{{ form.duration_minutes.label }}</label>
+              {{ form.duration_minutes }}
+            </div>
+
+            <div class="field">
+              <label>{{ form.passing_score.label }}</label>
+              {{ form.passing_score }}
+            </div>
+
+            <div class="field">
+              <label>{{ form.max_tab_warnings.label }}</label>
+              {{ form.max_tab_warnings }}
+              <p class="field-hint">Sau số lần này, bài thi sẽ tự động nộp.</p>
+            </div>
+
+            <div class="field field-check">
+              {{ form.shuffle_questions }}
+              <label for="{{ form.shuffle_questions.id_for_label }}">{{ form.shuffle_questions.label }}</label>
+            </div>
+
+            <div class="field field-check">
+              {{ form.show_result_immediately }}
+              <label for="{{ form.show_result_immediately.id_for_label }}">{{ form.show_result_immediately.label }}</label>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">📅 Lịch thi (tuỳ chọn)</div>
+            <div class="field">
+              <label>{{ form.open_time.label }}</label>
+              {{ form.open_time }}
+            </div>
+            <div class="field">
+              <label>{{ form.close_time.label }}</label>
+              {{ form.close_time }}
+            </div>
+            <p class="field-hint">Để trống nếu không giới hạn thời gian mở/đóng.</p>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:1rem;">
+            <a href="{% url 'exam_list' %}" class="btn-sm btn-outline">Huỷ</a>
+            <button type="submit" class="btn-primary">
+              {% if exam %}💾 Lưu thay đổi{% else %}✅ Tạo đề thi{% endif %}
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </form>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.querySelector('.file-input');
+const fileNameDisplay = document.getElementById('file-name');
+
+fileInput.addEventListener('change', function() {
+  if (this.files[0]) {
+    fileNameDisplay.textContent = '✅ ' + this.files[0].name;
+    fileNameDisplay.style.display = 'block';
+  }
+});
+
+// Drag & drop
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    fileInput.files = dt.files;
+    fileNameDisplay.textContent = '✅ ' + file.name;
+    fileNameDisplay.style.display = 'block';
+  }
+});
+</script>
+{% endblock %}

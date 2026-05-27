@@ -1,0 +1,54 @@
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">⚗️</div>
+    HoáExam
+  </div>
+
+  {% if user.is_teacher %}
+  <nav>
+    <a class="nav-item {% if request.resolver_match.url_name == 'teacher_dashboard' or request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% if user.is_teacher %}{% url 'teacher_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}">
+      <span class="nav-icon">📊</span> Tổng quan
+    </a>
+    <a class="nav-item {% if 'exam' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'exam_list' %}">
+      <span class="nav-icon">📄</span> Đề thi
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">👥</span> Học sinh
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📈</span> Kết quả
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">⚙️</span> Cài đặt
+    </a>
+  </nav>
+  {% else %}
+  <nav>
+    <a class="nav-item {% if request.resolver_match.url_name == 'teacher_dashboard' or request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% if user.is_teacher %}{% url 'teacher_dashboard' %}{% else %}{% url 'dashboard' %}{% endif %}">
+      <span class="nav-icon">🏠</span> Trang chủ
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📝</span> Bài thi của tôi
+    </a>
+    <a class="nav-item" href="#">
+      <span class="nav-icon">📊</span> Kết quả
+    </a>
+  </nav>
+  {% endif %}
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">
+        {% if user.avatar_url %}<img src="{{ user.avatar_url }}" alt="">
+        {% else %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% endif %}
+      </div>
+      <div>
+        <div class="user-name">{{ user.get_full_name|default:user.email|truncatechars:20 }}</div>
+        <div class="user-role">{{ user.get_role_display }}</div>
+      </div>
+    </div>
+    <a href="{% url 'logout' %}" class="nav-item" style="color:#dc3545;">
+      <span class="nav-icon">🚪</span> Đăng xuất
+    </a>
+  </div>
+</aside>
